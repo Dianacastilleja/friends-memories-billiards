@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Our memories</title>
+<meta name="claude:search" content="A pool table game you play by pulling back and releasing the cue ball. Every ball you sink unlocks a photo memory with a caption, collected in an album below the table. The 8 ball must be sunk last or the rack is lost. Sinking the 3 ball sets off a big celebration. Clearing the table starts a bonus round with a gold ball that unlocks three bonus memories. Green felt table with wooden rails, ball click sounds, progress saved on the device. Like a billiards mini game crossed with a photo album.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;600&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3ece2,#16120f);--card:light-dark(#fffaf3,#241d18);--ink:light-dark(#2b1d12,#f3e6d6);--soft:light-dark(#7a6352,#bfa68f);--line:light-dark(#e2d3c0,#3b3029);--felt:#1f7a4d;--acc:#1f7a4d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:520px;margin:0 auto;padding:14px 16px 40px}
+h1{font:600 clamp(28px,7vw,38px)/1.1 'Pixelify Sans',monospace;margin:4px 0 2px;text-align:center}
+.sub{text-align:center;color:var(--soft);margin:0 0 12px;font-size:15px}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+#status{font-weight:700;font-size:15px}
+.bar{flex-wrap:wrap}.btns{display:flex;gap:8px}
+.btn{border:0;border-radius:12px;padding:10px 16px;min-height:44px;font-weight:700;cursor:pointer;background:var(--acc);color:#fff}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn:focus-visible,.tile:focus-visible{outline:3px solid #ffb000;outline-offset:2px}
+#tableBox{position:relative;width:100%;aspect-ratio:500/880;touch-action:none;user-select:none;-webkit-user-select:none}
+#table{width:100%;height:100%;display:block;border-radius:22px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+#hint{position:absolute;left:0;right:0;bottom:14%;text-align:center;color:#fff;font-weight:700;font-size:15px;text-shadow:0 1px 4px rgba(0,0,0,.6);pointer-events:none;transition:opacity .4s}
+#toast{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);background:rgba(0,0,0,.72);color:#fff;font:600 20px 'Pixelify Sans',monospace;padding:10px 18px;border-radius:12px;pointer-events:none;opacity:0;transition:opacity .3s;white-space:nowrap}
+#toast.on{opacity:1}
+#three{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%) scale(.3) rotate(-8deg);font:600 clamp(40px,12.5vw,80px)/1 'Pixelify Sans',monospace;color:#ffd23f;text-shadow:4px 4px 0 #d1332c,8px 8px 0 rgba(0,0,0,.35);white-space:nowrap;pointer-events:none;opacity:0;z-index:5}
+#three.on{animation:three 2.2s cubic-bezier(.3,1.6,.5,1) forwards}
+@keyframes three{0%{opacity:0;transform:translate(-50%,-50%) scale(.3) rotate(-8deg)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.15) rotate(-6deg)}25%{transform:translate(-50%,-50%) scale(1) rotate(-6deg)}40%{transform:translate(-50%,-50%) scale(1.06) rotate(-4deg)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1.1) rotate(-4deg)}}
+#tableBox.shake{animation:shake .6s steps(12)}
+@keyframes shake{0%,100%{transform:none}10%{transform:translate(-9px,4px) rotate(-1deg)}20%{transform:translate(8px,-6px) rotate(1deg)}30%{transform:translate(-7px,-3px)}40%{transform:translate(7px,5px) rotate(-1deg)}50%{transform:translate(-5px,2px)}60%{transform:translate(5px,-4px)}70%{transform:translate(-3px,3px)}80%{transform:translate(3px,-2px)}90%{transform:translate(-1px,1px)}}
+.conf{position:fixed;top:-20px;z-index:30;pointer-events:none;animation:cfall linear forwards}
+@keyframes cfall{to{transform:translate(var(--dx),110vh) rotate(var(--r))}}
+</style>
+<div class="wrap">
+ <h1>Our memories</h1>
+ <p class="sub">Sink a ball to unlock a memory. Save the 8 ball for last!</p>
+ <div class="bar"><span id="status" aria-live="polite"></span><span class="btns"><button class="btn ghost" id="rerack" type="button">New rack</button><button class="btn" id="newGame" type="button">New game</button></span></div>
+ <div id="tableBox">
+  <canvas id="table" aria-label="Pool table. Touch, pull back to aim the white ball, and let go to shoot."></canvas>
+  <div id="hint">Touch anywhere, pull back to aim, then let go</div>
+  <div id="toast"></div>
+  <div id="three" aria-live="assertive">THREEEEE!!!</div>
+ </div>
+
+<style>
+h2{font:600 22px 'Pixelify Sans',monospace;margin:26px 0 4px}
+#album{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px;margin-top:10px}
+.tile{aspect-ratio:1;border-radius:12px;border:1.5px solid var(--line);background:var(--card);padding:0;overflow:hidden;position:relative;cursor:default}
+.tile img,.tile .ph{width:100%;height:100%;object-fit:cover;display:block}
+.tile.open{cursor:pointer;border-color:var(--acc)}
+.tile.bonus{border:2px solid #e0a52a;background:light-dark(#fff6dc,#3a2f12)}
+.tile.locked.bonus{color:#c98a12}
+.tile .num{position:absolute;left:6px;top:4px;font:600 13px 'Pixelify Sans',monospace;color:#fff;text-shadow:0 1px 3px #000}
+.tile.locked{display:flex;align-items:center;justify-content:center;flex-direction:column;color:var(--soft);font-size:12px;font-weight:700}
+.tile.locked svg{width:34px;height:34px}
+.ph{display:flex;align-items:center;justify-content:center;color:#fff;font:600 15px 'Pixelify Sans',monospace;text-align:center;padding:6px}
+.note{color:var(--soft);font-size:13px;margin-top:14px}
+</style>
+ <h2>Memory album</h2>
+ <div class="sub" style="text-align:left;margin:0" id="albumCount"></div>
+ <div id="album"></div>
+ <p class="note">Clear the whole table to play the bonus round. Progress is saved on this phone.</p>
+</div>
+
+<style>
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;z-index:20;padding:16px}
+.modal.show{display:flex}
+.polaroid{background:#fffdf8;color:#2b1d12;width:min(420px,100%);padding:14px 14px 18px;border-radius:6px;box-shadow:0 20px 50px rgba(0,0,0,.5);transform:rotate(-1.5deg);animation:pop .45s cubic-bezier(.3,1.5,.5,1)}
+@keyframes pop{from{opacity:0;transform:scale(.7) rotate(-8deg)}}
+.polaroid .shot{width:100%;aspect-ratio:1;background:#ddd;overflow:hidden}
+.polaroid .shot img,.polaroid .shot .ph{width:100%;height:100%;object-fit:cover;display:flex}
+.polaroid.gold{background:#fff4cf;box-shadow:0 0 0 4px #e0a52a,0 20px 50px rgba(0,0,0,.5)}
+.polaroid.gold .tag{color:#b07a0c}
+.polaroid .tag{font:600 14px 'Pixelify Sans',monospace;color:#1f7a4d;margin:12px 0 2px}
+.polaroid p{margin:0;font-size:18px;font-weight:700}
+.polaroid .row{display:flex;justify-content:flex-end;margin-top:14px}
+</style>
+<div class="modal" id="ngModal" role="dialog" aria-modal="true" aria-labelledby="ngTitle">
+ <div class="polaroid" style="transform:none">
+  <p id="ngTitle" style="font-size:20px">Start a new game?</p>
+  <p style="font-weight:400;font-size:16px;margin-top:6px">All the photos will lock again so you can unlock them from the start.</p>
+  <div class="row" style="gap:8px"><button class="btn ghost" id="ngNo" type="button" style="color:#2b1d12;border-color:#d9c9b4">Cancel</button><button class="btn" id="ngYes" type="button">Yes, start over</button></div>
+ </div>
+</div>
+<div class="modal" id="loseModal" role="dialog" aria-modal="true" aria-labelledby="loseTitle">
+ <div class="polaroid" style="transform:none">
+  <p id="loseTitle" style="font-size:22px">Oh no, you lose this rack!</p>
+  <p id="loseWhy" style="font-weight:400;font-size:16px;margin-top:6px"></p>
+  <p style="font-weight:400;font-size:14px;margin-top:8px;color:#7a6352">Photos you already unlocked stay unlocked.</p>
+  <div class="row"><button class="btn" id="loseAgain" type="button">Rack 'em again</button></div>
+ </div>
+</div>
+<div class="modal" id="memModal" role="dialog" aria-modal="true" aria-labelledby="memCap">
+ <div class="polaroid">
+  <div class="shot" id="memShot"></div>
+  <div class="tag" id="memTag"></div>
+  <p id="memCap"></p>
+  <div class="row"><button class="btn" id="memClose" type="button">Keep playing</button></div>
+ </div>
+</div>
+
+<script>
+{
+// ===================== YOUR MEMORIES =====================
+// Put your photos in a folder called "memories" next to this file,
+// then list them here in the order they should unlock.
+// src: the photo file, caption: a short line shown under it.
+// One ball is racked per memory (up to 15).
+const MEMORIES=[
+ {src:'memories/1.jpg',caption:'Memory 1, add your caption here'},
+ {src:'memories/2.jpg',caption:'Memory 2, add your caption here'},
+ {src:'memories/3.jpg',caption:'Memory 3, add your caption here'},
+ {src:'memories/4.jpg',caption:'Memory 4, add your caption here'},
+ {src:'memories/5.jpg',caption:'Memory 5, add your caption here'},
+ {src:'memories/6.jpg',caption:'Memory 6, add your caption here'},
+ {src:'memories/7.jpg',caption:'Memory 7, add your caption here'},
+ {src:'memories/8.jpg',caption:'Memory 8, add your caption here'},
+ {src:'memories/9.jpg',caption:'Memory 9, add your caption here'},
+ {src:'memories/10.jpg',caption:'Memory 10, add your caption here'}
+];
+// The 3 bonus memories: all unlocked by sinking the gold ball in the bonus round
+// (the bonus round starts after every ball on the table is sunk).
+const BONUS=[
+ {src:'memories/bonus1.jpg',caption:'Bonus memory 1, add your caption here'},
+ {src:'memories/bonus2.jpg',caption:'Bonus memory 2, add your caption here'},
+ {src:'memories/bonus3.jpg',caption:'Bonus memory 3, add your caption here'}
+];
+// =========================================================
+
+const $=id=>document.getElementById(id);
+const N=Math.max(1,Math.min(15,MEMORIES.length));
+const KEY='pool-memories-unlocked';
+let unlocked=0;try{unlocked=Math.min(N,parseInt(localStorage.getItem(KEY)||'0',10)||0)}catch{}
+const save=()=>{try{localStorage.setItem(KEY,String(unlocked))}catch{}};
+const BKEY='pool-memories-bonus';let bonusDone=false;try{bonusDone=localStorage.getItem(BKEY)==='1'}catch{}
+let bonusMode=false,bonusTries=0;const BONUS_SHOTS=3;
+
+// placeholder art while a photo is missing (sample, replaced by your photos)
+const PH=['#e76f51','#2a9d8f','#e9c46a','#264653','#f4a261','#8e7dbe','#d1495b','#00798c','#edae49','#30638e','#c06c84','#6c9a8b','#ef8354','#4f5d75','#b56576'];
+function photoEl(i){
+ const isB=typeof i==='string',bi=isB?+i.slice(1):0,m=isB?BONUS[bi]:MEMORIES[i];const box=document.createElement('div');box.style.width='100%';box.style.height='100%';
+ const fall=()=>{box.innerHTML='';const d=document.createElement('div');d.className='ph';d.style.background=isB?'linear-gradient(135deg,#f7c948,#e09b1a)':PH[i%PH.length];d.textContent=isB?'Bonus photo '+(bi+1):'Photo '+(i+1);box.appendChild(d)};
+ if(m&&m.src){const im=document.createElement('img');im.alt=m.caption||(isB?'Bonus memory '+(bi+1):'Memory '+(i+1));im.onerror=fall;im.src=m.src;box.appendChild(im)}else fall();
+ return box;
+}
+
+// ===================== Album =====================
+const LOCK='<svg viewBox="0 0 9 10" shape-rendering="crispEdges" aria-hidden="true"><path d="M2 0h5v1h1v3h-1v-3h-5v3h-1v-3h1z" fill="currentColor"/><path d="M0 4h9v6h-9z" fill="currentColor"/><path d="M4 6h1v2h-1z" fill="var(--bg)"/></svg>';
+function renderAlbum(){
+ const a=$('album');a.innerHTML='';
+ $('albumCount').textContent=`${unlocked} of ${N} unlocked`;
+ for(let i=0;i<N;i++){
+  if(i<unlocked){const b=document.createElement('button');b.type='button';b.className='tile open';b.setAttribute('aria-label','View memory '+(i+1));
+   b.appendChild(photoEl(i));const n=document.createElement('span');n.className='num';n.textContent=i+1;b.appendChild(n);
+   b.addEventListener('click',()=>showMemory(i,false));a.appendChild(b)}
+  else{const d=document.createElement('div');d.className='tile locked';d.innerHTML=LOCK;const t=document.createElement('span');t.textContent='#'+(i+1);d.appendChild(t);a.appendChild(d)}
+ }
+ BONUS.forEach((_,k)=>{
+  if(bonusDone){const b=document.createElement('button');b.type='button';b.className='tile open bonus';b.setAttribute('aria-label','View bonus memory '+(k+1));
+   b.appendChild(photoEl('b'+k));const n=document.createElement('span');n.className='num';n.textContent='\u2605 '+(k+1);b.appendChild(n);
+   b.addEventListener('click',()=>showMemory('b'+k,false));a.appendChild(b)}
+  else{const d=document.createElement('div');d.className='tile locked bonus';d.innerHTML=LOCK;const t=document.createElement('span');t.textContent='\u2605 Bonus '+(k+1);d.appendChild(t);a.appendChild(d)}
+ });
+}
+let memQueue=[];
+function showMemory(i,isNew,queue){
+ memQueue=queue||[];
+ const s=$('memShot');s.innerHTML='';s.appendChild(photoEl(i));
+ const bonus=typeof i==='string',bi=bonus?+i.slice(1):0,total=BONUS.length;
+ $('memTag').textContent=bonus?(isNew?`\u2605 Bonus memory ${bi+1} of ${total} unlocked!`:`\u2605 Bonus memory ${bi+1}`):(isNew?`Memory ${i+1} unlocked!`:`Memory ${i+1}`);
+ $('memCap').textContent=bonus?((BONUS[bi]&&BONUS[bi].caption)||''):((MEMORIES[i]&&MEMORIES[i].caption)||'');
+ $('memClose').textContent=memQueue.length?'Next photo':'Keep playing';
+ $('memModal').querySelector('.polaroid').classList.toggle('gold',bonus);
+ $('memModal').classList.add('show');$('memClose').focus({preventScroll:true});
+}
+$('memClose').addEventListener('click',()=>{if(memQueue.length){const q=memQueue.slice(1);showMemory(memQueue[0],true,q)}else $('memModal').classList.remove('show')});
+$('memModal').addEventListener('click',e=>{if(e.target.id==='memModal')$('memModal').classList.remove('show')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('memModal').classList.remove('show');$('ngModal').classList.remove('show')}});
+
+// ===================== Sound (made live, no files) =====================
+let ac=null,lastClack=0;
+function audio(){try{if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch{ac=null}}
+function clack(v){
+ if(!ac)return;const now=ac.currentTime;if(now-lastClack<.03)return;lastClack=now;
+ const o=ac.createOscillator(),g=ac.createGain(),f=ac.createBiquadFilter();o.type='triangle';o.frequency.value=1800+Math.random()*400;
+ f.type='bandpass';f.frequency.value=2600;f.Q.value=2;g.gain.setValueAtTime(Math.min(.5,v*.06),now);g.gain.exponentialRampToValueAtTime(.001,now+.05);
+ o.connect(f).connect(g).connect(ac.destination);o.start(now);o.stop(now+.06);
+}
+function thunk(){
+ if(!ac)return;const now=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='sine';
+ o.frequency.setValueAtTime(220,now);o.frequency.exponentialRampToValueAtTime(70,now+.25);
+ g.gain.setValueAtTime(.5,now);g.gain.exponentialRampToValueAtTime(.001,now+.3);o.connect(g).connect(ac.destination);o.start(now);o.stop(now+.32);
+}
+function chime(){
+ if(!ac)return;const now=ac.currentTime;[784,988,1319].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f;
+  g.gain.setValueAtTime(0,now+i*.09);g.gain.linearRampToValueAtTime(.18,now+i*.09+.01);g.gain.exponentialRampToValueAtTime(.001,now+i*.09+.5);
+  o.connect(g).connect(ac.destination);o.start(now+i*.09);o.stop(now+i*.09+.55)});
+}
+
+// ===================== Table + physics =====================
+const W=500,H=880,RAIL=34,R=12.5,PR=23;
+const L=RAIL,T=RAIL,Rt=W-RAIL,B=H-RAIL;
+const POCKETS=[[L,T],[Rt,T],[L-4,H/2],[Rt+4,H/2],[L,B],[Rt,B]];
+const COLORS=['#f2c230','#1f5fbf','#d1332c','#6b3fa0','#f07b22','#1f8a4a','#8a2b24','#151515','#f2c230','#1f5fbf','#d1332c','#6b3fa0','#f07b22','#1f8a4a','#8a2b24'];
+const cv=$('table'),ctx=cv.getContext('2d');
+let scale=1,balls=[],cue=null,aiming=null,moving=false,sunkThisShot=[],scratched=false;
+
+function rack(){
+ balls=[];const apexY=T+(B-T)*.3,dx=R*2+.6,dy=Math.sqrt(3)*R+.6;
+ let n=0;
+ for(let row=0;row<5&&n<N;row++){for(let k=0;k<=row&&n<N;k++){
+  balls.push({x:W/2+(k-row/2)*dx,y:apexY-row*dy,vx:0,vy:0,n:n+1,c:COLORS[n%15],stripe:n>=8,in:false});n++}}
+ {const e=balls.find(b=>b.n===8),mid=balls.find(b=>b.n===5);if(e&&mid){const tx=e.x,ty=e.y;e.x=mid.x;e.y=mid.y;mid.x=tx;mid.y=ty}}
+ cue={x:W/2,y:T+(B-T)*.75,vx:0,vy:0,cue:true,in:false};balls.push(cue);
+ moving=false;aiming=null;
+}
+function resize(){
+ const r=cv.getBoundingClientRect(),d=Math.min(window.devicePixelRatio||1,2.5);
+ cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);scale=cv.width/W;draw();
+}
+
+function step(dt){
+ const live=balls.filter(b=>!b.in);
+ for(const b of live){
+  b.x+=b.vx*dt;b.y+=b.vy*dt;
+  const sp=Math.hypot(b.vx,b.vy);
+  if(sp>0){const ns=Math.max(0,sp-110*dt);b.vx*=ns/sp;b.vy*=ns/sp}
+  // pockets
+  for(const [px,py] of POCKETS){if(Math.hypot(b.x-px,b.y-py)<PR-2){b.in=true;b.vx=b.vy=0;pocketed(b);break}}
+  if(b.in)continue;
+  // cushions: each edge is solid except right in front of a pocket mouth
+  const M=PR+2;
+  const openL=Math.abs(b.y-T)<M||Math.abs(b.y-B)<M||Math.abs(b.y-H/2)<PR;
+  const openTB=Math.abs(b.x-L)<M||Math.abs(b.x-Rt)<M;
+  if(b.x<L+R){if(openL){if(b.x<L){dropIn(b);continue}}else{b.x=L+R;b.vx=Math.abs(b.vx)*.8;clack(Math.abs(b.vx)/60)}}
+  if(b.x>Rt-R){if(openL){if(b.x>Rt){dropIn(b);continue}}else{b.x=Rt-R;b.vx=-Math.abs(b.vx)*.8;clack(Math.abs(b.vx)/60)}}
+  if(b.y<T+R){if(openTB){if(b.y<T){dropIn(b);continue}}else{b.y=T+R;b.vy=Math.abs(b.vy)*.8;clack(Math.abs(b.vy)/60)}}
+  if(b.y>B-R){if(openTB){if(b.y>B){dropIn(b);continue}}else{b.y=B-R;b.vy=-Math.abs(b.vy)*.8;clack(Math.abs(b.vy)/60)}}
+ }
+ // ball-ball collisions
+ for(let i=0;i<live.length;i++)for(let j=i+1;j<live.length;j++){
+  const a=live[i],b=live[j];if(a.in||b.in)continue;
+  const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);
+  if(d>0&&d<2*R){
+   const nx=dx/d,ny=dy/d,ov=(2*R-d)/2;a.x-=nx*ov;a.y-=ny*ov;b.x+=nx*ov;b.y+=ny*ov;
+   const rel=(a.vx-b.vx)*nx+(a.vy-b.vy)*ny;
+   if(rel>0){const imp=rel*.97;a.vx-=imp*nx;a.vy-=imp*ny;b.vx+=imp*nx;b.vy+=imp*ny;clack(rel/40)}
+  }
+ }
+}
+function dropIn(b){b.in=true;b.vx=b.vy=0;pocketed(b)}
+const offFelt=b=>b.x<L||b.x>Rt||b.y<T||b.y>B;
+function pocketed(b){
+ thunk();
+ if(b.cue){scratched=true;return}
+ sunkThisShot.push(b);
+ if(b.n===3&&!bonusMode)threeParty();
+}
+function threeParty(){
+ const box=$('tableBox'),big=$('three');
+ box.classList.remove('shake');void box.offsetWidth;box.classList.add('shake');
+ big.classList.remove('on');void big.offsetWidth;big.classList.add('on');
+ setTimeout(()=>big.classList.remove('on'),2200);
+ if(ac){const now=ac.currentTime;[523,659,784,1047,1319].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=f;
+  g.gain.setValueAtTime(0,now+i*.07);g.gain.linearRampToValueAtTime(.08,now+i*.07+.01);g.gain.exponentialRampToValueAtTime(.001,now+i*.07+.3);o.connect(g).connect(ac.destination);o.start(now+i*.07);o.stop(now+i*.07+.32)})}
+ if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+ const cols=['#ff4d6d','#ffd23f','#3ddc97','#4cc9f0','#b388ff','#ffffff','#ff8c42'];
+ for(let i=0;i<110;i++){const p=document.createElement('div');p.className='conf';
+  const w=6+Math.random()*7;p.style.width=w+'px';p.style.height=(Math.random()<.3?w:w*1.7)+'px';p.style.borderRadius=Math.random()<.3?'50%':'2px';
+  p.style.background=cols[i%cols.length];p.style.left=(Math.random()*100)+'vw';
+  p.style.setProperty('--dx',(Math.random()*240-120)+'px');p.style.setProperty('--r',(Math.random()*900-450)+'deg');
+  const d=2.6+Math.random()*2;p.style.animationDuration=d+'s';p.style.animationDelay=(Math.random()*.5)+'s';
+  document.body.appendChild(p);setTimeout(()=>p.remove(),(d+.8)*1000)}
+}
+function allStopped(){return balls.every(b=>b.in||Math.hypot(b.vx,b.vy)<2)}
+
+const BONUS_SPOTS=[[.28,.3],[.72,.3],[.5,.18],[.2,.55],[.8,.55],[.5,.42]];
+function startBonus(){
+ bonusMode=true;bonusTries=0;
+ const [fx,fy]=BONUS_SPOTS[Math.floor(Math.random()*BONUS_SPOTS.length)];
+ balls=[{x:L+(Rt-L)*fx,y:T+(B-T)*fy,vx:0,vy:0,n:'\u2605',c:'#f2c230',gold:true,in:false}];
+ cue={x:W/2,y:T+(B-T)*.75,vx:0,vy:0,cue:true,in:false};balls.push(cue);
+ toast('Bonus round! 3 shots');updateStatus();
+}
+function endOfShot(){
+ for(const b of balls)if(!b.in){b.vx=b.vy=0;if(offFelt(b))dropIn(b)}
+ if(bonusMode){
+  const hit=sunkThisShot.some(b=>b.gold);sunkThisShot=[];
+  if(scratched){scratched=false;cue.in=false;cue.vx=cue.vy=0;placeCue()}
+  if(hit){bonusMode=false;const first=!bonusDone;bonusDone=true;try{localStorage.setItem(BKEY,'1')}catch{}
+   renderAlbum();chime();setTimeout(()=>{chime();showMemory('b0',true,BONUS.slice(1).map((_,k)=>'b'+(k+1)))},300);
+   setTimeout(()=>{rack();updateStatus();toast(first?'3 bonus memories unlocked!':'Nice shot!')},600);return}
+  bonusTries++;
+  if(bonusTries>=BONUS_SHOTS){toast('So close! The gold ball moved');setTimeout(startBonus,1300)}
+  updateStatus();return;
+ }
+ const eightIn=sunkThisShot.some(b=>b.n===8);
+ const othersLeft=balls.filter(b=>!b.cue&&!b.in&&b.n!==8).length;
+ if(eightIn&&(othersLeft>0||scratched)){
+  // early 8 (or a scratch on the 8): this rack is lost. Other balls sunk on this shot still count.
+  for(const b of sunkThisShot){if(b.n!==8&&unlocked<N)unlocked++}
+  sunkThisShot=[];scratched=false;save();renderAlbum();updateStatus();
+  $('loseWhy').textContent=othersLeft>0?'The 8 ball went in before the others. It has to be the last one!':'You scratched on the 8 ball shot.';
+  setTimeout(()=>{$('loseModal').classList.add('show');$('loseAgain').focus({preventScroll:true})},350);
+  return;
+ }
+ let firstNew=-1;
+ for(const b of sunkThisShot){if(unlocked<N){if(firstNew<0)firstNew=unlocked;unlocked++}}
+ const got=sunkThisShot.length;sunkThisShot=[];
+ if(got){save();renderAlbum();chime()}
+ if(scratched){scratched=false;cue.in=false;cue.vx=cue.vy=0;placeCue();toast('Scratch! Try again')}
+ updateStatus();
+ if(firstNew>=0)setTimeout(()=>showMemory(firstNew,true),250);
+ if(balls.every(b=>b.cue||b.in)){setTimeout(()=>toast(N>=8?'You win! 8 ball last':'Table cleared!'),got?1200:100);setTimeout(()=>{if($('memModal').classList.contains('show')){const w=setInterval(()=>{if(!$('memModal').classList.contains('show')){clearInterval(w);startBonus()}},300)}else startBonus()},got?2600:1500)}
+}
+function placeCue(){
+ let y=T+(B-T)*.75;cue.x=W/2;cue.y=y;
+ for(let tries=0;tries<40&&balls.some(b=>b!==cue&&!b.in&&Math.hypot(b.x-cue.x,b.y-cue.y)<2*R+2);tries++){cue.x=L+R+Math.random()*(Rt-L-2*R)}
+}
+function updateStatus(){
+ if(bonusMode){$('status').textContent=`\u2605 Bonus round \u00b7 shot ${Math.min(bonusTries+1,BONUS_SHOTS)} of ${BONUS_SHOTS}`;return}
+ const left=balls.filter(b=>!b.cue&&!b.in).length;
+ $('status').textContent=unlocked>=N?`All ${N} memories unlocked`:`${left} ball${left===1?'':'s'} left · ${unlocked}/${N} memories`;
+}
+let toastT=null;function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),1600)}
+
+// ===================== Drawing =====================
+function draw(){
+ const c=ctx;c.setTransform(scale,0,0,scale,0,0);c.clearRect(0,0,W,H);
+ // rails
+ const wood=c.createLinearGradient(0,0,W,0);wood.addColorStop(0,'#5a3318');wood.addColorStop(.5,'#7a4724');wood.addColorStop(1,'#5a3318');
+ c.fillStyle=wood;roundRect(0,0,W,H,22);c.fill();
+ // diamonds
+ c.fillStyle='#e9d8b4';
+ for(let i=1;i<4;i++){dot(W*i/4,RAIL/2);dot(W*i/4,H-RAIL/2)}
+ for(let i=1;i<8;i++){if(i===4)continue;dot(RAIL/2,H*i/8);dot(W-RAIL/2,H*i/8)}
+ // felt
+ const g=c.createRadialGradient(W/2,H/2,60,W/2,H/2,H*.7);g.addColorStop(0,'#2a9a62');g.addColorStop(1,'#16653e');
+ c.fillStyle=g;c.fillRect(L,T,Rt-L,B-T);
+ c.strokeStyle='rgba(255,255,255,.12)';c.lineWidth=1.5;c.beginPath();c.moveTo(L,T+(B-T)*.75);c.lineTo(Rt,T+(B-T)*.75);c.stroke();
+ // pockets
+ for(const [px,py] of POCKETS){c.fillStyle='#0b0b0b';c.beginPath();c.arc(px,py,PR,0,7);c.fill();c.strokeStyle='#3a2210';c.lineWidth=3;c.stroke()}
+ // aim
+ if(aiming&&!moving&&!cue.in){
+  const ax=aiming.x-aiming.sx,ay=aiming.y-aiming.sy,len=Math.hypot(ax,ay);
+  if(len>4){const nx=-ax/len,ny=-ay/len,pw=Math.min(1,len/220);
+   c.setLineDash([6,8]);c.strokeStyle='rgba(255,255,255,.75)';c.lineWidth=2;c.beginPath();c.moveTo(cue.x+nx*R,cue.y+ny*R);c.lineTo(cue.x+nx*(R+180+pw*120),cue.y+ny*(R+180+pw*120));c.stroke();c.setLineDash([]);
+   // cue stick
+   const back=R+8+pw*60;c.lineCap='round';
+   c.strokeStyle='#d9b27c';c.lineWidth=7;c.beginPath();c.moveTo(cue.x-nx*back,cue.y-ny*back);c.lineTo(cue.x-nx*(back+300),cue.y-ny*(back+300));c.stroke();
+   c.strokeStyle='#3b2412';c.lineWidth=8;c.beginPath();c.moveTo(cue.x-nx*(back+200),cue.y-ny*(back+200));c.lineTo(cue.x-nx*(back+300),cue.y-ny*(back+300));c.stroke();
+   c.strokeStyle='#f4f4f4';c.lineWidth=7;c.beginPath();c.moveTo(cue.x-nx*back,cue.y-ny*back);c.lineTo(cue.x-nx*(back+6),cue.y-ny*(back+6));c.stroke();
+   // power meter
+   c.fillStyle='rgba(0,0,0,.35)';roundRect(L+14,B-26,120,10,5);c.fill();
+   c.fillStyle=pw>.8?'#ff5a4e':pw>.45?'#ffc53d':'#7be07b';roundRect(L+14,B-26,120*pw,10,5);c.fill();
+  }
+ }
+ // balls
+ for(const b of balls){if(b.in)continue;drawBall(b)}
+}
+function dot(x,y){ctx.beginPath();ctx.arc(x,y,3,0,7);ctx.fill()}
+function roundRect(x,y,w,h,r){const c=ctx;c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+function drawBall(b){
+ const c=ctx;
+ if(b.gold){const t=performance.now()/400,gl=c.createRadialGradient(b.x,b.y,R,b.x,b.y,R*2.6+Math.sin(t)*3);gl.addColorStop(0,'rgba(255,215,80,.55)');gl.addColorStop(1,'rgba(255,215,80,0)');c.fillStyle=gl;c.beginPath();c.arc(b.x,b.y,R*3,0,7);c.fill()}
+ c.fillStyle='rgba(0,0,0,.28)';c.beginPath();c.ellipse(b.x+3,b.y+4,R,R*.9,0,0,7);c.fill();
+ c.save();c.beginPath();c.arc(b.x,b.y,R,0,7);c.clip();
+ if(b.cue){c.fillStyle='#f7f5ee';c.fillRect(b.x-R,b.y-R,2*R,2*R)}
+ else if(b.stripe){c.fillStyle='#f7f5ee';c.fillRect(b.x-R,b.y-R,2*R,2*R);c.fillStyle=b.c;c.fillRect(b.x-R,b.y-R*.55,2*R,R*1.1)}
+ else if(b.gold){const gg=c.createRadialGradient(b.x-4,b.y-4,1,b.x,b.y,R);gg.addColorStop(0,'#fff2a8');gg.addColorStop(.5,'#f2c230');gg.addColorStop(1,'#b8860b');c.fillStyle=gg;c.fillRect(b.x-R,b.y-R,2*R,2*R)}
+ else{c.fillStyle=b.c;c.fillRect(b.x-R,b.y-R,2*R,2*R)}
+ const sh=c.createRadialGradient(b.x-R*.4,b.y-R*.45,1,b.x,b.y,R*1.1);sh.addColorStop(0,'rgba(255,255,255,.55)');sh.addColorStop(.35,'rgba(255,255,255,0)');sh.addColorStop(1,'rgba(0,0,0,.28)');
+ c.fillStyle=sh;c.fillRect(b.x-R,b.y-R,2*R,2*R);c.restore();
+ if(!b.cue){c.fillStyle='#fff';c.beginPath();c.arc(b.x,b.y,R*.48,0,7);c.fill();c.fillStyle='#111';c.font=`700 ${b.gold?11:b.n>9?9:10}px Nunito,sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText(b.n,b.x,b.y+.5)}
+}
+
+// ===================== Loop =====================
+let last=performance.now();
+function loop(now){
+ let dt=Math.min(.033,(now-last)/1000);last=now;
+ if(moving){const sub=8;for(let i=0;i<sub;i++)step(dt/sub);if(allStopped()){moving=false;endOfShot()}}
+ draw();requestAnimationFrame(loop);
+}
+
+// ===================== Input =====================
+function toTable(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H}}
+cv.addEventListener('pointerdown',e=>{
+ audio();if(moving||cue.in)return;
+ const p=toTable(e);aiming={sx:p.x,sy:p.y,x:p.x,y:p.y};cv.setPointerCapture(e.pointerId);$('hint').style.opacity=0;
+});
+cv.addEventListener('pointermove',e=>{if(aiming){const p=toTable(e);aiming.x=p.x;aiming.y=p.y}});
+function release(e){
+ if(!aiming)return;const p=aiming;aiming=null;
+ const ax=p.x-p.sx,ay=p.y-p.sy,len=Math.hypot(ax,ay);
+ if(len<12)return;
+ const pw=Math.min(1,len/220),speed=150+pw*1450;
+ cue.vx=-ax/len*speed;cue.vy=-ay/len*speed;moving=true;sunkThisShot=[];
+}
+cv.addEventListener('pointerup',release);cv.addEventListener('pointercancel',()=>{aiming=null});
+$('rerack').addEventListener('click',()=>{if(moving)return;bonusMode=false;rack();updateStatus()});
+// New game: asks in a pop-up, then locks every photo again
+$('newGame').addEventListener('click',()=>{if(moving)return;$('ngModal').classList.add('show');$('ngYes').focus({preventScroll:true})});
+$('ngNo').addEventListener('click',()=>$('ngModal').classList.remove('show'));
+$('loseAgain').addEventListener('click',()=>{$('loseModal').classList.remove('show');rack();updateStatus();toast('Fresh rack!')});
+$('ngModal').addEventListener('click',e=>{if(e.target.id==='ngModal')$('ngModal').classList.remove('show')});
+$('ngYes').addEventListener('click',()=>{
+ $('ngModal').classList.remove('show');$('memModal').classList.remove('show');
+ unlocked=0;bonusDone=false;bonusMode=false;
+ try{localStorage.setItem(KEY,'0');localStorage.removeItem(BKEY)}catch{}
+ rack();renderAlbum();updateStatus();toast('New game! All photos locked');
+ window.scrollTo({top:0,behavior:'smooth'});
+});
+
+new ResizeObserver(resize).observe(cv);
+rack();renderAlbum();updateStatus();resize();requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
