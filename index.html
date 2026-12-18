@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Our memories</title>
-<meta name="claude:search" content="A pool table game you play by pulling back and releasing the cue ball. Every ball you sink unlocks a photo memory with a caption, collected in an album below the table. The 8 ball must be sunk last or the rack is lost. Sinking the 3 ball sets off a big celebration. Clearing the table starts a bonus round with a gold ball that unlocks three bonus memories. Green felt table with wooden rails, ball click sounds, progress saved on the device. Like a billiards mini game crossed with a photo album.">
+<meta name="claude:search" content="A pool table game you play by pulling back and releasing the cue ball. Every ball you sink unlocks a photo memory with a caption, collected in an album below the table. The 8 ball must be sunk last or the rack is lost. Sinking the 3 ball sets off a big celebration. Clearing the table starts a bonus round with a gold ball that unlocks three bonus memories. Green felt table with wooden rails, ball click sounds, progress saved on the device. Like a billiards mini game crossed with a photo album, with optional laid-back bar blues music.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;600&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -22,12 +22,16 @@ button{font:inherit;color:inherit}
 h1{font:600 clamp(28px,7vw,38px)/1.1 'Pixelify Sans',monospace;margin:4px 0 2px;text-align:center}
 .sub{text-align:center;color:var(--soft);margin:0 0 12px;font-size:15px}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
-#status{font-weight:700;font-size:15px}
+#status{font-weight:700;font-size:14px}
+.btns .btn{min-height:40px;padding:6px 12px;font-size:14px}
+@media(max-width:600px){h1{font-size:26px}.sub{font-size:13px;margin-bottom:8px}}
+#musicBtn{position:fixed;top:10px;right:10px;z-index:15;min-height:40px;padding:6px 14px;font-size:14px;background:color-mix(in srgb,var(--bg) 80%,transparent);backdrop-filter:blur(4px)}
+.wrap{padding-top:48px}
 .bar{flex-wrap:wrap}.btns{display:flex;gap:8px}
 .btn{border:0;border-radius:12px;padding:10px 16px;min-height:44px;font-weight:700;cursor:pointer;background:var(--acc);color:#fff}
 .btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
 .btn:focus-visible,.tile:focus-visible{outline:3px solid #ffb000;outline-offset:2px}
-#tableBox{position:relative;width:100%;aspect-ratio:500/880;touch-action:none;user-select:none;-webkit-user-select:none}
+#tableBox{position:relative;width:min(100%,calc(64vh*500/880));width:min(100%,calc(64svh*500/880));margin:0 auto;aspect-ratio:500/880;touch-action:none;user-select:none;-webkit-user-select:none}
 #table{width:100%;height:100%;display:block;border-radius:22px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
 #hint{position:absolute;left:0;right:0;bottom:14%;text-align:center;color:#fff;font-weight:700;font-size:15px;text-shadow:0 1px 4px rgba(0,0,0,.6);pointer-events:none;transition:opacity .4s}
 #toast{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);background:rgba(0,0,0,.72);color:#fff;font:600 20px 'Pixelify Sans',monospace;padding:10px 18px;border-radius:12px;pointer-events:none;opacity:0;transition:opacity .3s;white-space:nowrap}
@@ -41,6 +45,7 @@ h1{font:600 clamp(28px,7vw,38px)/1.1 'Pixelify Sans',monospace;margin:4px 0 2px;
 @keyframes cfall{to{transform:translate(var(--dx),110vh) rotate(var(--r))}}
 </style>
 <div class="wrap">
+ <button class="btn ghost" id="musicBtn" type="button" aria-pressed="false">Play music</button>
  <h1>Our memories</h1>
  <p class="sub">Sink a ball to unlock a memory. Save the 8 ball for last!</p>
  <div class="bar"><span id="status" aria-live="polite"></span><span class="btns"><button class="btn ghost" id="rerack" type="button">New rack</button><button class="btn" id="newGame" type="button">New game</button></span></div>
@@ -65,7 +70,8 @@ h2{font:600 22px 'Pixelify Sans',monospace;margin:26px 0 4px}
 .ph{display:flex;align-items:center;justify-content:center;color:#fff;font:600 15px 'Pixelify Sans',monospace;text-align:center;padding:6px}
 .note{color:var(--soft);font-size:13px;margin-top:14px}
 </style>
- <h2>Memory album</h2>
+ <div style="text-align:center;margin-top:12px"><a class="btn ghost" id="toAlbum" href="#album-top" style="display:inline-flex;align-items:center;text-decoration:none">See the memory album &darr;</a></div>
+ <h2 id="album-top">Memory album</h2>
  <div class="sub" style="text-align:left;margin:0" id="albumCount"></div>
  <div id="album"></div>
  <p class="note">Clear the whole table to play the bonus round. Progress is saved on this phone.</p>
@@ -118,25 +124,25 @@ h2{font:600 22px 'Pixelify Sans',monospace;margin:26px 0 4px}
 // src: the photo file, caption: a short line shown under it.
 // One ball is racked per memory (up to 15).
 const MEMORIES=[
- {src:'memories/1.jpg',caption:''},
- {src:'memories/2.jpg',caption:''},
- {src:'memories/3.jpg',caption:''},
- {src:'memories/4.jpg',caption:''},
- {src:'memories/5.jpg',caption:''},
- {src:'memories/6.jpg',caption:''},
- {src:'memories/7.jpg',caption:''},
- {src:'memories/8.jpg',caption:''},
- {src:'memories/9.jpg',caption:''},
- {src:'memories/10.jpg',caption:''},
- {src:'memories/11.jpg',caption:''},
- {src:'memories/12.jpg',caption:''}
+ {src:'1.jpg',caption:''},
+ {src:'2.jpg',caption:''},
+ {src:'3.jpg',caption:''},
+ {src:'4.jpg',caption:''},
+ {src:'5.jpg',caption:''},
+ {src:'6.jpg',caption:''},
+ {src:'7.jpg',caption:''},
+ {src:'8.jpg',caption:''},
+ {src:'9.jpg',caption:''},
+ {src:'10.jpg',caption:''},
+ {src:'11.jpg',caption:''},
+ {src:'12.jpg',caption:''}
 ];
 // The 3 bonus memories: all unlocked by sinking the gold ball in the bonus round
 // (the bonus round starts after every ball on the table is sunk).
 const BONUS=[
- {src:'memories/bonus1.jpg',caption:''},
- {src:'memories/bonus2.jpg',caption:''},
- {src:'memories/bonus3.jpg',caption:''}
+ {src:'bonus1.jpg',caption:''},
+ {src:'bonus2.jpg',caption:''},
+ {src:'bonus3.jpg',caption:''}
 ];
 // =========================================================
 
@@ -193,6 +199,77 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('memModal').class
 // ===================== Sound (made live, no files) =====================
 let ac=null,lastClack=0;
 function audio(){try{if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch{ac=null}}
+
+// ===================== Bar music (original slow blues shuffle, made live) =====================
+// 12-bar blues in A: walking bass, electric piano on the off beats, brushes and ride cymbal.
+const BPM=84,BEAT=60/BPM,SW=.66; // swing: second eighth lands 2/3 through the beat
+const hzOf=m=>440*2**((m-69)/12);
+const BAR=[[45,'A7'],[50,'D7'],[45,'A7'],[45,'A7'],[50,'D7'],[50,'D7'],[45,'A7'],[45,'A7'],[52,'E7'],[50,'D7'],[45,'A7'],[52,'E7']];
+// electric piano voicings (3rd, 7th, 9th, 13th-ish) for each chord
+const VOX={A7:[61,67,71,66],D7:[66,72,64,71],E7:[68,74,66,73]};
+let mOn=false,mBus=null,mNext=0,mBar=0,mTimer=null,noiseBuf=null;
+function mInit(){
+ audio();if(!ac)return false;
+ if(!mBus){
+  mBus=ac.createGain();mBus.gain.value=0;
+  const warm=ac.createBiquadFilter();warm.type='lowpass';warm.frequency.value=4200;
+  const comp=ac.createDynamicsCompressor();mBus.connect(warm).connect(comp).connect(ac.destination);
+  // small room echo
+  const dl=ac.createDelay(1),fb=ac.createGain(),wet=ac.createGain();dl.delayTime.value=.19;fb.gain.value=.25;wet.gain.value=.16;
+  warm.connect(dl);dl.connect(fb).connect(dl);dl.connect(wet).connect(comp);
+  noiseBuf=ac.createBuffer(1,ac.sampleRate*.5,ac.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+ }
+ return true;
+}
+function bass(t,m,dur){
+ const o=ac.createOscillator(),o2=ac.createOscillator(),g=ac.createGain(),f=ac.createBiquadFilter();
+ o.type='triangle';o.frequency.value=hzOf(m);o2.type='sine';o2.frequency.value=hzOf(m)/2;
+ f.type='lowpass';f.frequency.setValueAtTime(900,t);f.frequency.exponentialRampToValueAtTime(300,t+dur);
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.5,t+.012);g.gain.exponentialRampToValueAtTime(.12,t+dur*.7);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+ o.connect(f);o2.connect(f);f.connect(g).connect(mBus);o.start(t);o2.start(t);o.stop(t+dur+.02);o2.stop(t+dur+.02);
+}
+function keys(t,notes,dur,vol){
+ for(const m of notes){
+  const f=hzOf(m),g=ac.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.008);g.gain.exponentialRampToValueAtTime(vol*.35,t+.25);g.gain.exponentialRampToValueAtTime(.001,t+dur);g.connect(mBus);
+  [[1,1],[2,.25],[3.02,.08]].forEach(([k,a])=>{const o=ac.createOscillator(),pg=ac.createGain();o.type='sine';o.frequency.value=f*k;pg.gain.value=a;
+   const trem=ac.createOscillator(),tg=ac.createGain();trem.frequency.value=4.5;tg.gain.value=a*.12;trem.connect(tg).connect(pg.gain);
+   o.connect(pg).connect(g);o.start(t);trem.start(t);o.stop(t+dur+.02);trem.stop(t+dur+.02)});
+ }
+}
+function hit(t,type,vol){
+ const src=ac.createBufferSource();src.buffer=noiseBuf;const f=ac.createBiquadFilter(),g=ac.createGain();
+ if(type==='ride'){f.type='highpass';f.frequency.value=6500;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+.35)}
+ else if(type==='brush'){f.type='bandpass';f.frequency.value=2500;f.Q.value=.7;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.22)}
+ else{f.type='highpass';f.frequency.value=8000;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+.05)}
+ src.connect(f).connect(g).connect(mBus);src.start(t);src.stop(t+.4);
+ if(type==='kick'){const o=ac.createOscillator(),kg=ac.createGain();o.frequency.setValueAtTime(110,t);o.frequency.exponentialRampToValueAtTime(45,t+.15);kg.gain.setValueAtTime(vol*3,t);kg.gain.exponentialRampToValueAtTime(.001,t+.2);o.connect(kg).connect(mBus);o.start(t);o.stop(t+.22)}
+}
+function scheduleBar(t,i){
+ const [root,ch]=BAR[i%12],nextRoot=BAR[(i+1)%12][0];
+ // walking bass: root, 3rd, 5th, then a step toward the next chord
+ const walk=[root,root+4,root+7,nextRoot===root?root+9:nextRoot+(nextRoot>root?-1:1)];
+ walk.forEach((m,k)=>bass(t+k*BEAT,m,BEAT*.95));
+ // piano: short stabs on the "and" of 1 and on 3, with a little lazy timing
+ keys(t+BEAT*SW+Math.random()*.02,VOX[ch],BEAT*.9,.045);
+ keys(t+2*BEAT+Math.random()*.02,VOX[ch],BEAT*1.4,.04);
+ if(i%4===3)keys(t+3*BEAT+BEAT*SW,VOX[ch].map(m=>m+2),BEAT*.6,.03);
+ // drums: ride swing pattern, brushes on 2 and 4, soft kick on 1 and 3
+ for(let k=0;k<4;k++){hit(t+k*BEAT,'ride',.05);if(k%2===1){hit(t+k*BEAT+BEAT*SW,'ride',.035);hit(t+k*BEAT,'brush',.09);hit(t+k*BEAT,'hat',.04)}if(k%2===0)hit(t+k*BEAT,'kick',.06)}
+}
+function mTick(){while(mNext<ac.currentTime+.6){scheduleBar(mNext,mBar);mNext+=4*BEAT;mBar++}}
+function musicStart(){
+ if(!mInit())return;
+ mBus.gain.cancelScheduledValues(ac.currentTime);mBus.gain.setTargetAtTime(.55,ac.currentTime,.6);
+ mNext=Math.max(mNext,ac.currentTime+.1);mTick();clearInterval(mTimer);mTimer=setInterval(mTick,150);
+ mOn=true;$('musicBtn').textContent='Pause music';$('musicBtn').setAttribute('aria-pressed','true');
+}
+function musicStop(){
+ if(mBus){mBus.gain.cancelScheduledValues(ac.currentTime);mBus.gain.setTargetAtTime(0,ac.currentTime,.15)}
+ clearInterval(mTimer);mTimer=null;mOn=false;$('musicBtn').textContent='Play music';$('musicBtn').setAttribute('aria-pressed','false');
+}
+$('musicBtn').addEventListener('click',()=>mOn?musicStop():musicStart());
+let userTouchedMusic=false;$('musicBtn').addEventListener('pointerdown',()=>{userTouchedMusic=true});
+document.addEventListener('pointerdown',e=>{if(!userTouchedMusic&&!e.target.closest('#musicBtn')&&!mOn&&!mTimer)musicStart()},{once:true});
 function clack(v){
  if(!ac)return;const now=ac.currentTime;if(now-lastClack<.03)return;lastClack=now;
  const o=ac.createOscillator(),g=ac.createGain(),f=ac.createBiquadFilter();o.type='triangle';o.frequency.value=1800+Math.random()*400;
@@ -221,7 +298,7 @@ let scale=1,balls=[],cue=null,aiming=null,moving=false,sunkThisShot=[],scratched
 function rack(){
  balls=[];const apexY=T+(B-T)*.3,dx=R*2+.6,dy=Math.sqrt(3)*R+.6;
  let n=0;
- for(let row=0;row<5&&n<N;row++){for(let k=0;k<=row&&n<N;k++){
+ for(let row=0;row<5;row++){for(let k=0;k<=row;k++){
   balls.push({x:W/2+(k-row/2)*dx,y:apexY-row*dy,vx:0,vy:0,n:n+1,c:COLORS[n%15],stripe:n>=8,in:false});n++}}
  {const e=balls.find(b=>b.n===8),mid=balls.find(b=>b.n===5);if(e&&mid){const tx=e.x,ty=e.y;e.x=mid.x;e.y=mid.y;mid.x=tx;mid.y=ty}}
  cue={x:W/2,y:T+(B-T)*.75,vx:0,vy:0,cue:true,in:false};balls.push(cue);
@@ -356,7 +433,7 @@ function draw(){
  // aim
  if(aiming&&!moving&&!cue.in){
   const ax=aiming.x-aiming.sx,ay=aiming.y-aiming.sy,len=Math.hypot(ax,ay);
-  if(len>4){const nx=-ax/len,ny=-ay/len,pw=Math.min(1,len/220);
+  if(len>4){const nx=-ax/len,ny=-ay/len,pw=Math.min(1,len/150);
    c.setLineDash([6,8]);c.strokeStyle='rgba(255,255,255,.75)';c.lineWidth=2;c.beginPath();c.moveTo(cue.x+nx*R,cue.y+ny*R);c.lineTo(cue.x+nx*(R+180+pw*120),cue.y+ny*(R+180+pw*120));c.stroke();c.setLineDash([]);
    // cue stick
    const back=R+8+pw*60;c.lineCap='round';
@@ -406,7 +483,7 @@ function release(e){
  if(!aiming)return;const p=aiming;aiming=null;
  const ax=p.x-p.sx,ay=p.y-p.sy,len=Math.hypot(ax,ay);
  if(len<12)return;
- const pw=Math.min(1,len/220),speed=150+pw*1450;
+ const pw=Math.min(1,len/150),speed=150+pw*1450;
  cue.vx=-ax/len*speed;cue.vy=-ay/len*speed;moving=true;sunkThisShot=[];
 }
 cv.addEventListener('pointerup',release);cv.addEventListener('pointercancel',()=>{aiming=null});
