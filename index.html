@@ -55,7 +55,7 @@ h1{font:600 clamp(28px,7vw,38px)/1.1 'Pixelify Sans',monospace;margin:4px 0 2px;
 h2{font:600 22px 'Pixelify Sans',monospace;margin:26px 0 4px}
 #album{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px;margin-top:10px}
 .tile{aspect-ratio:1;border-radius:12px;border:1.5px solid var(--line);background:var(--card);padding:0;overflow:hidden;position:relative;cursor:default}
-.tile img,.tile .ph{width:100%;height:100%;object-fit:cover;display:block}
+.tile img,.tile .ph{width:100%;height:100%;object-fit:cover;object-position:center 30%;display:block}
 .tile.open{cursor:pointer;border-color:var(--acc)}
 .tile.bonus{border:2px solid #e0a52a;background:light-dark(#fff6dc,#3a2f12)}
 .tile.locked.bonus{color:#c98a12}
@@ -76,12 +76,14 @@ h2{font:600 22px 'Pixelify Sans',monospace;margin:26px 0 4px}
 .modal.show{display:flex}
 .polaroid{background:#fffdf8;color:#2b1d12;width:min(420px,100%);padding:14px 14px 18px;border-radius:6px;box-shadow:0 20px 50px rgba(0,0,0,.5);transform:rotate(-1.5deg);animation:pop .45s cubic-bezier(.3,1.5,.5,1)}
 @keyframes pop{from{opacity:0;transform:scale(.7) rotate(-8deg)}}
-.polaroid .shot{width:100%;aspect-ratio:1;background:#ddd;overflow:hidden}
-.polaroid .shot img,.polaroid .shot .ph{width:100%;height:100%;object-fit:cover;display:flex}
+.polaroid .shot{width:100%;background:#1c1714;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.polaroid .shot img{width:100%;height:auto;max-height:58vh;object-fit:contain;display:block}
+.polaroid .shot .ph{width:100%;aspect-ratio:1;display:flex}
 .polaroid.gold{background:#fff4cf;box-shadow:0 0 0 4px #e0a52a,0 20px 50px rgba(0,0,0,.5)}
 .polaroid.gold .tag{color:#b07a0c}
 .polaroid .tag{font:600 14px 'Pixelify Sans',monospace;color:#1f7a4d;margin:12px 0 2px}
 .polaroid p{margin:0;font-size:18px;font-weight:700}
+#memCap:empty{display:none}
 .polaroid .row{display:flex;justify-content:flex-end;margin-top:14px}
 </style>
 <div class="modal" id="ngModal" role="dialog" aria-modal="true" aria-labelledby="ngTitle">
@@ -116,23 +118,25 @@ h2{font:600 22px 'Pixelify Sans',monospace;margin:26px 0 4px}
 // src: the photo file, caption: a short line shown under it.
 // One ball is racked per memory (up to 15).
 const MEMORIES=[
- {src:'memories/1.jpg',caption:'Memory 1, add your caption here'},
- {src:'memories/2.jpg',caption:'Memory 2, add your caption here'},
- {src:'memories/3.jpg',caption:'Memory 3, add your caption here'},
- {src:'memories/4.jpg',caption:'Memory 4, add your caption here'},
- {src:'memories/5.jpg',caption:'Memory 5, add your caption here'},
- {src:'memories/6.jpg',caption:'Memory 6, add your caption here'},
- {src:'memories/7.jpg',caption:'Memory 7, add your caption here'},
- {src:'memories/8.jpg',caption:'Memory 8, add your caption here'},
- {src:'memories/9.jpg',caption:'Memory 9, add your caption here'},
- {src:'memories/10.jpg',caption:'Memory 10, add your caption here'}
+ {src:'memories/1.jpg',caption:''},
+ {src:'memories/2.jpg',caption:''},
+ {src:'memories/3.jpg',caption:''},
+ {src:'memories/4.jpg',caption:''},
+ {src:'memories/5.jpg',caption:''},
+ {src:'memories/6.jpg',caption:''},
+ {src:'memories/7.jpg',caption:''},
+ {src:'memories/8.jpg',caption:''},
+ {src:'memories/9.jpg',caption:''},
+ {src:'memories/10.jpg',caption:''},
+ {src:'memories/11.jpg',caption:''},
+ {src:'memories/12.jpg',caption:''}
 ];
 // The 3 bonus memories: all unlocked by sinking the gold ball in the bonus round
 // (the bonus round starts after every ball on the table is sunk).
 const BONUS=[
- {src:'memories/bonus1.jpg',caption:'Bonus memory 1, add your caption here'},
- {src:'memories/bonus2.jpg',caption:'Bonus memory 2, add your caption here'},
- {src:'memories/bonus3.jpg',caption:'Bonus memory 3, add your caption here'}
+ {src:'memories/bonus1.jpg',caption:''},
+ {src:'memories/bonus2.jpg',caption:''},
+ {src:'memories/bonus3.jpg',caption:''}
 ];
 // =========================================================
 
